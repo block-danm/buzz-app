@@ -129,7 +129,7 @@ export function PluginMenu({
         finalFocus={deleteTrigger}
         actions={<Button onClick={() => setShowAccess(false)}>Done</Button>}
       >
-        <PluginAccessReview manifest={plugin.manifest} />
+        <PluginAccessReview manifest={plugin.manifest} heading={false} />
       </Dialog>
       {confirmRollback && (
         <AlertDialog

@@ -187,7 +187,7 @@ it("reviews at the pinned commit, then installs and enables only after confirmat
     screen.getByRole("button", { name: "Review and install example.managed" }),
   );
   const dialog = await screen.findByRole("dialog", {
-    name: "Review Managed example Plugin access",
+    name: "Install Managed example?",
   });
   await within(dialog).findByText(`Commit: ${commit}`);
   expect(git).toHaveBeenCalledExactlyOnceWith(
@@ -198,9 +198,7 @@ it("reviews at the pinned commit, then installs and enables only after confirmat
   );
   expect(within(dialog).getByText(/Recommended by Example Org/)).toBeVisible();
   expect(manager.installImport).not.toHaveBeenCalled();
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await waitFor(() =>
     expect(manager.installImport).toHaveBeenCalledExactlyOnceWith(
       "preview",
@@ -224,7 +222,17 @@ it("reviews a URL recommendation from its pinned artifact without Git", async ()
     preview({
       source: "https://cdn.example.com/example.managed.json",
       commit: null,
-      candidates: [{ path: ".", revision: sha256, manifest }],
+      candidates: [
+        {
+          path: ".",
+          revision: sha256,
+          manifest: {
+            ...manifest,
+            description: "Links ticket numbers in messages.",
+            homepage: "https://example.com/managed",
+          },
+        },
+      ],
     }),
   );
   Object.assign(manager.imports, { url });
@@ -248,16 +256,23 @@ it("reviews a URL recommendation from its pinned artifact without Git", async ()
     screen.getByRole("button", { name: "Review and install example.managed" }),
   );
   const dialog = await screen.findByRole("dialog", {
-    name: "Review Managed example Plugin access",
+    name: "Install Managed example?",
   });
   expect(url).toHaveBeenCalledExactlyOnceWith(
     "https://cdn.example.com/example.managed.json",
     sha256,
   );
   expect(git).not.toHaveBeenCalled();
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  expect(
+    within(dialog).getByText("Links ticket numbers in messages."),
+  ).toBeVisible();
+  expect(
+    within(dialog).getByRole("link", { name: "Homepage" }),
+  ).toHaveAttribute("href", "https://example.com/managed");
+  expect(
+    within(dialog).getByRole("link", { name: "Raw contents" }),
+  ).toHaveAttribute("href", "https://cdn.example.com/example.managed.json");
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await waitFor(() =>
     expect(manager.installImport).toHaveBeenCalledExactlyOnceWith(
       "preview",
@@ -343,10 +358,10 @@ it("keeps a new plugin disabled when the user opts out", async () => {
   );
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(
-    await within(dialog).findByRole("switch", { name: "Enable plugin" }),
+    await within(dialog).findByRole("button", { name: "More install options" }),
   );
   fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
+    await screen.findByRole("menuitem", { name: "Install without enabling" }),
   );
   await waitFor(() => expect(manager.installImport).toHaveBeenCalled());
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -380,9 +395,6 @@ it("offers an update for the installed plugin and preserves its enabled state", 
   expect(
     await within(dialog).findByText("This plugin will stay disabled."),
   ).toBeVisible();
-  expect(
-    within(dialog).queryByRole("switch", { name: "Enable plugin" }),
-  ).toBeNull();
   fireEvent.click(within(dialog).getByRole("button", { name: "Update" }));
   await waitFor(() =>
     expect(manager.installImport).toHaveBeenCalledExactlyOnceWith(
@@ -410,12 +422,10 @@ it("refuses a moved reference and lets the user try again", async () => {
   expect(await within(dialog).findByRole("alert")).toHaveTextContent(
     "not the required commit def",
   );
-  expect(
-    within(dialog).queryByRole("button", { name: "Install plugin" }),
-  ).toBeNull();
+  expect(within(dialog).queryByRole("button", { name: "Install" })).toBeNull();
   fireEvent.click(within(dialog).getByRole("button", { name: "Try again" }));
   expect(
-    await within(dialog).findByRole("button", { name: "Install plugin" }),
+    await within(dialog).findByRole("button", { name: "Install" }),
   ).toBeEnabled();
   expect(git).toHaveBeenCalledTimes(2);
 });
@@ -475,7 +485,7 @@ it("keeps a failed installation open with its reason", async () => {
   );
   const dialog = await screen.findByRole("dialog");
   fireEvent.click(
-    await within(dialog).findByRole("button", { name: "Install plugin" }),
+    await within(dialog).findByRole("button", { name: "Install" }),
   );
   expect(await within(dialog).findByRole("alert")).toHaveTextContent(
     "Registry is locked",
@@ -534,9 +544,7 @@ it("refuses a preview whose commit is not the pinned one, even when the host ign
     `returned commit ${other}, not the recommended commit ${commit}`,
   );
   expect(imports.discard).toHaveBeenCalledWith("preview");
-  expect(
-    within(dialog).queryByRole("button", { name: "Install plugin" }),
-  ).toBeNull();
+  expect(within(dialog).queryByRole("button", { name: "Install" })).toBeNull();
   expect(manager.installImport).not.toHaveBeenCalled();
 });
 
@@ -558,9 +566,7 @@ it("refuses a preview without a commit and accepts the pin in any letter case", 
   fireEvent.click(
     screen.getByRole("button", { name: "Review and install example.managed" }),
   );
-  expect(
-    await screen.findByRole("button", { name: "Install plugin" }),
-  ).toBeEnabled();
+  expect(await screen.findByRole("button", { name: "Install" })).toBeEnabled();
 });
 
 it.each(["Example Org", bootstrapSource])(
@@ -592,9 +598,7 @@ it.each(["Example Org", bootstrapSource])(
         name: "Review and install example.managed",
       }),
     );
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Install plugin" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "Install" }));
     await waitFor(() =>
       expect(manager.change).toHaveBeenCalledExactlyOnceWith(
         "enable",
@@ -636,7 +640,7 @@ it("reviews again when the recommendation changes while the review is open", asy
     { commit: other, path: "dist" },
   );
   expect(imports.discard).toHaveBeenCalledWith("preview");
-  fireEvent.click(screen.getByRole("button", { name: "Install plugin" }));
+  fireEvent.click(screen.getByRole("button", { name: "Install" }));
   await waitFor(() =>
     expect(manager.installImport).toHaveBeenCalledExactlyOnceWith(
       "second",
@@ -669,12 +673,10 @@ it("cannot install a preview for a recommendation that has since changed", async
   await screen.findByText(`Commit: ${commit}`);
   rerender(view(ready([entry("missing", { commit: other })])));
   await waitFor(() => expect(git).toHaveBeenCalledTimes(2));
-  expect(screen.queryByRole("button", { name: "Install plugin" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
   expect(manager.installImport).not.toHaveBeenCalled();
   release(preview({ token: "second", commit: other }));
-  expect(
-    await screen.findByRole("button", { name: "Install plugin" }),
-  ).toBeEnabled();
+  expect(await screen.findByRole("button", { name: "Install" })).toBeEnabled();
 });
 
 it("closes the review when the policy no longer lists the plugin", async () => {
@@ -716,7 +718,7 @@ it.each(["Example Org", bootstrapSource])(
         name: "Review and install example.managed",
       }),
     );
-    await screen.findByRole("switch", { name: "Enable plugin" });
+    await screen.findByRole("button", { name: "Install" });
     rerender(view([{ ...installed, enabled: false }]));
     if (source === bootstrapSource) {
       const dialog = await screen.findByRole("dialog", {
@@ -742,7 +744,7 @@ it("rechecks the manager's latest catalog before confirming an install-only reco
   fireEvent.click(
     screen.getByRole("button", { name: "Review and install example.managed" }),
   );
-  const install = await screen.findByRole("button", { name: "Install plugin" });
+  const install = await screen.findByRole("button", { name: "Install" });
   manager.snapshot.mockReturnValue({
     error: null,
     configuration: {
@@ -875,17 +877,15 @@ it("reviews a plugin's URL install request and reports the install", async () =>
   Object.assign(manager.imports, { url });
   const { requests, outcome } = showRequest(manager);
   const dialog = await screen.findByRole("dialog", {
-    name: "Review Managed example Plugin access",
+    name: "Install Managed example?",
   });
   expect(
-    await within(dialog).findByText(`SHA-256: ${artifact.sha256}`),
-  ).toBeVisible();
+    await within(dialog).findByRole("img", { name: "Verified" }),
+  ).toHaveAttribute("title", expect.stringContaining(artifact.sha256));
   expect(url).toHaveBeenCalledExactlyOnceWith(artifact.url, artifact.sha256);
   expect(git).not.toHaveBeenCalled();
   await expect(requests.request(artifact, market)).resolves.toBe("unavailable");
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await expect(outcome).resolves.toBe("installed");
   expect(manager.installImport).toHaveBeenCalledExactlyOnceWith("preview", ".");
 });
@@ -1030,12 +1030,10 @@ it("installs, rather than updates, once the conflicting plugin is removed while 
   expect(url).not.toHaveBeenCalled();
   rerender([]);
   const dialog = await screen.findByRole("dialog", {
-    name: "Review Managed example Plugin access",
+    name: "Install Managed example?",
   });
   expect(url).toHaveBeenCalledExactlyOnceWith(artifact.url, artifact.sha256);
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await expect(outcome).resolves.toBe("installed");
   expect(manager.installImport).toHaveBeenCalledExactlyOnceWith("preview", ".");
   expect(manager.change).toHaveBeenCalledExactlyOnceWith("enable", manifest.id);

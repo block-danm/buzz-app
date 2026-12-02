@@ -126,7 +126,7 @@ it("installs the pinned commit only after the owner confirms, then tells the age
   expect(imports.git).not.toHaveBeenCalled();
   fireEvent.click(within(group).getByRole("button", { name: "Review Tasks" }));
   const dialog = await screen.findByRole("dialog", {
-    name: "Review Tasks Plugin access",
+    name: "Install Tasks?",
   });
   await within(dialog).findByText(`Commit: ${commit}`);
   expect(imports.git).toHaveBeenCalledExactlyOnceWith(
@@ -135,17 +135,11 @@ it("installs the pinned commit only after the owner confirms, then tells the age
     undefined,
     { commit, path: "tasks" },
   );
-  expect(
-    within(dialog).getByText(
-      "Requested by Builder. Only install code you trust.",
-    ),
-  ).toBeVisible();
+  expect(within(dialog).getByText("Requested by Builder")).toBeVisible();
   expect(within(dialog).getByText("Tracks the sprint board")).toBeVisible();
   expect(within(dialog).getByText(/tasks\.example\.com/)).toBeVisible();
   expect(agent.status(requestId).state).toBe("pending");
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(manager.installImport).toHaveBeenCalledExactlyOnceWith(
     "preview",
@@ -166,7 +160,7 @@ it("installs a local folder through the folder review, linked to that folder", a
   expect(imports.folder).not.toHaveBeenCalled();
   fireEvent.click(await screen.findByRole("button", { name: "Review Tasks" }));
   const dialog = await screen.findByRole("dialog", {
-    name: "Review Tasks Plugin access",
+    name: "Install Tasks?",
   });
   const note = await within(dialog).findByText(
     "Edits to the plugin in this folder update live.",
@@ -180,9 +174,7 @@ it("installs a local folder through the folder review, linked to that folder", a
   expect(within(dialog).getByText("/real/plugins/tasks")).toBeVisible();
   expect(within(dialog).getByText(/tasks\.example\.com/)).toBeVisible();
   expect(agent.status(requestId).state).toBe("pending");
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(manager.installImport).toHaveBeenCalledExactlyOnceWith(
     "preview",
@@ -411,7 +403,7 @@ it.each([
     await within(dialog).findByText(`Commit: ${commit}`);
     fireEvent.click(
       within(dialog).getByRole("button", {
-        name: action === "install" ? "Install plugin" : "Update",
+        name: action === "install" ? "Install" : "Update",
       }),
     );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(

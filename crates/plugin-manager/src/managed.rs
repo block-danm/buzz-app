@@ -701,6 +701,7 @@ pub(crate) mod tests {
                 name: id.into(),
                 api_version: 1,
                 description: None,
+                homepage: None,
                 discovery: None,
                 updates: None,
                 host: None,

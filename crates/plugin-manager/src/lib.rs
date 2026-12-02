@@ -41,6 +41,8 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub homepage: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updates: Option<UpdatePolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discovery: Option<Discovery>,
@@ -245,6 +247,13 @@ impl Manifest {
             .is_some_and(|description| description.trim().is_empty() || description.len() > 280)
         {
             return Err("Description must contain 1–280 bytes of text".into());
+        }
+        if self.homepage.as_ref().is_some_and(|homepage| {
+            !homepage.starts_with("https://")
+                || homepage.len() > 2048
+                || homepage.chars().any(char::is_whitespace)
+        }) {
+            return Err("Homepage must be an https:// URL of at most 2048 bytes".into());
         }
         if self.api_version != 1 {
             return Err("Only page plugin API version 1 is supported".into());
@@ -2643,6 +2652,7 @@ mod tests {
             "name": "Example",
             "apiVersion": 1,
             "description": "Reconcile invoices without leaving Buzz.",
+            "homepage": "https://example.com/invoices",
             "discovery": {
                 "category": "finance",
                 "tags": ["accounting", "invoices"],
@@ -2667,6 +2677,20 @@ mod tests {
             .unwrap()
             .contains("futureDisplayHint"));
 
+        assert_eq!(
+            parsed.homepage.as_deref(),
+            Some("https://example.com/invoices")
+        );
+        for homepage in [
+            "http://example.com".into(),
+            "javascript:alert(1)".into(),
+            "https://example.com/a b".into(),
+            format!("https://example.com/{}", "x".repeat(2048)),
+        ] {
+            let mut invalid = parsed.clone();
+            invalid.homepage = Some(homepage);
+            assert!(invalid.validate().is_err());
+        }
         for description in ["".into(), "   ".into(), "x".repeat(281)] {
             let mut invalid = parsed.clone();
             invalid.description = Some(description);

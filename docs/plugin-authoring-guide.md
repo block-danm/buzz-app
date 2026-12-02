@@ -46,7 +46,7 @@ export function apply(ctx) {
 
 ## Contract rules
 
-- **Manifest:** `id`, `name`, `apiVersion` (`1`), and optional `description`, `discovery` and `host`. Unknown keys reject the whole folder.
+- **Manifest:** `id`, `name`, `apiVersion` (`1`), and optional `description`, `homepage`, `discovery` and `host`. The install review shows `description` and links to `homepage`, an `https://` URL such as the plugin's source or README. Unknown keys reject the whole folder, so Buzz versions without `homepage` refuse a manifest that sets it.
 - **Plugin id:** lowercase letters, digits, `.` and `-`, starting with a letter, at most 80 bytes, no empty segments, no underscores. Bundled plugins’ IDs are reserved. Use `buzz.*` for new Buzz-owned bundled plugins and a publisher-specific namespace for external plugins. Before bundling an existing plugin under its published ID, verify an upgrade from an installed copy. Updates match on `id`.
 - **Contribution ids** (pages, panels, shortcuts and so on) match `/^[a-z0-9][a-z0-9._-]*$/` and are unique within the plugin.
 - **No work at module top level.** Do everything in `apply`. Enabled plugins activate even when their page is never opened.

@@ -126,20 +126,14 @@ it("reviews in place at the pinned commit, then shows the outcome and tells the 
   show(requestId);
   fireEvent.click(screen.getByRole("button", { name: "Review Browser" }));
   const dialog = await screen.findByRole("dialog", {
-    name: "Review Browser Plugin access",
+    name: "Install Browser?",
   });
   await within(dialog).findByText(`Commit: ${commit}`);
-  expect(
-    within(dialog).getByText(
-      "Requested by Builder. Only install code you trust.",
-    ),
-  ).toBeVisible();
+  expect(within(dialog).getByText("Requested by Builder")).toBeVisible();
   expect(within(dialog).getByText(reason)).toBeVisible();
   expect(holdReview).toHaveBeenCalledOnce();
   expect(asker.status(requestId).state).toBe("pending");
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(manager.installImport).toHaveBeenCalledExactlyOnceWith("preview", ".");
   expect(release).toHaveBeenCalledOnce();
@@ -215,9 +209,7 @@ it("returns keyboard focus to the outcome once an approved review closes", async
   fireEvent.click(review);
   const dialog = await screen.findByRole("dialog");
   await within(dialog).findByText(`Commit: ${commit}`);
-  fireEvent.click(
-    within(dialog).getByRole("button", { name: "Install plugin" }),
-  );
+  fireEvent.click(within(dialog).getByRole("button", { name: "Install" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(screen.getByRole("status")).toHaveFocus());
 });
