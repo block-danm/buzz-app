@@ -1136,7 +1136,7 @@ export function PluginImport({
           )
         }
         size={error || (reviewing && updating) ? "compact" : "wide"}
-        footerGap={reviewing && updating ? "compact" : "default"}
+        footerGap={reviewing ? "compact" : "default"}
         leadingActions={
           !error &&
           !showUnchanged &&

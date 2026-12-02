@@ -633,10 +633,21 @@ export function ManagedPluginReview({
                 <ExternalLink href={entry.url}>Raw contents</ExternalLink>
               </span>
             )}
+            {entry &&
+              "repository" in entry &&
+              entry.repository.startsWith("https://") && (
+                <span className="inline-flex items-center gap-x-2">
+                  <span aria-hidden="true">·</span>
+                  <ExternalLink href={entry.repository}>
+                    Repository
+                  </ExternalLink>
+                </span>
+              )}
           </span>
         ) : undefined
       }
       size={ready && updating ? "compact" : "wide"}
+      footerGap="compact"
       preventClose={installing}
       dismissOnOutsideClick
       finalFocus={returnFocus}
@@ -702,10 +713,9 @@ export function ManagedPluginReview({
       )}
       {ready && candidate && entry && (
         <section aria-label="Managed plugin source" className="text-body-sm">
-          {requestedBy?.reason && (
+          {updating && requestedBy?.reason && (
             <p className="mb-4 mt-0 break-words">
-              {updating && `${requestedBy.name}: `}
-              {requestedBy.reason}
+              {`${requestedBy.name}: ${requestedBy.reason}`}
             </p>
           )}
           {"url" in entry &&
@@ -717,8 +727,8 @@ export function ManagedPluginReview({
                 download. The URL below replaces its saved Git source.
               </p>
             )}
-          {/* Buzz verified a URL install's hash; an update still names the URL it switches to. */}
-          {(updating || !("url" in entry)) && (
+          {/* Buzz verified a pinned install; an update still names the source it switches to. */}
+          {(updating || "folder" in entry) && (
             <>
               <code className={`${importStyles.sourcePath} break-all`}>
                 {/* A folder as this review read it, which is what installs. */}
@@ -739,8 +749,15 @@ export function ManagedPluginReview({
             </>
           )}
           {!updating && candidate.manifest.description && (
-            <p className="mb-5 mt-0 break-words text-body">
+            <p
+              className={`${requestedBy?.reason ? "mb-1" : "mb-5"} mt-0 break-words text-body`}
+            >
               {candidate.manifest.description}
+            </p>
+          )}
+          {!updating && requestedBy?.reason && (
+            <p className="mb-5 mt-0 break-words text-body-sm text-muted">
+              {`${requestedBy.name}: ${requestedBy.reason}`}
             </p>
           )}
           {existing?.source === "bundled" ? (

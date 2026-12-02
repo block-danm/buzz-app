@@ -189,7 +189,9 @@ it("reviews at the pinned commit, then installs and enables only after confirmat
   const dialog = await screen.findByRole("dialog", {
     name: "Install Managed example?",
   });
-  await within(dialog).findByText(`Commit: ${commit}`);
+  expect(
+    await within(dialog).findByRole("img", { name: "Verified" }),
+  ).toHaveAttribute("title", expect.stringContaining(commit));
   expect(git).toHaveBeenCalledExactlyOnceWith(
     "https://example.com/plugins",
     "v1",
@@ -630,9 +632,15 @@ it("reviews again when the recommendation changes while the review is open", asy
   fireEvent.click(
     screen.getByRole("button", { name: "Review and install example.managed" }),
   );
-  await screen.findByText(`Commit: ${commit}`);
+  expect(await screen.findByRole("img", { name: "Verified" })).toHaveAttribute(
+    "title",
+    expect.stringContaining(commit),
+  );
   rerender(view(ready([entry("missing", { commit: other })])));
-  await screen.findByText(`Commit: ${other}`);
+  expect(await screen.findByRole("img", { name: "Verified" })).toHaveAttribute(
+    "title",
+    expect.stringContaining(other),
+  );
   expect(git).toHaveBeenLastCalledWith(
     "https://example.com/plugins",
     "v1",
@@ -670,7 +678,10 @@ it("cannot install a preview for a recommendation that has since changed", async
   fireEvent.click(
     screen.getByRole("button", { name: "Review and install example.managed" }),
   );
-  await screen.findByText(`Commit: ${commit}`);
+  expect(await screen.findByRole("img", { name: "Verified" })).toHaveAttribute(
+    "title",
+    expect.stringContaining(commit),
+  );
   rerender(view(ready([entry("missing", { commit: other })])));
   await waitFor(() => expect(git).toHaveBeenCalledTimes(2));
   expect(screen.queryByRole("button", { name: "Install" })).toBeNull();
@@ -693,7 +704,10 @@ it("closes the review when the policy no longer lists the plugin", async () => {
   fireEvent.click(
     screen.getByRole("button", { name: "Review and install example.managed" }),
   );
-  await screen.findByText(`Commit: ${commit}`);
+  expect(await screen.findByRole("img", { name: "Verified" })).toHaveAttribute(
+    "title",
+    expect.stringContaining(commit),
+  );
   rerender(view(ready([])));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(imports.discard).toHaveBeenCalledWith("preview");

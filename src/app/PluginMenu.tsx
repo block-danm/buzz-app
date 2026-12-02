@@ -126,6 +126,7 @@ export function PluginMenu({
         open={showAccess}
         onOpenChange={setShowAccess}
         title="What this plugin can do"
+        footerGap="compact"
         finalFocus={deleteTrigger}
         actions={<Button onClick={() => setShowAccess(false)}>Done</Button>}
       >
