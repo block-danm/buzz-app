@@ -3287,8 +3287,6 @@
       }
     }
   }
-  .buzz-accordion[data-variant="settings"],
-  .buzz-accordion[data-variant="form"],
   /* One bordered box; rows run edge to edge, so only the box has corners. */
   .buzz-accordion[data-variant="list"] {
     margin: 0;
@@ -3312,6 +3310,8 @@
   .buzz-accordion[data-variant="list"] .buzz-accordion-content {
     padding: var(--space-4);
   }
+  .buzz-accordion[data-variant="settings"],
+  .buzz-accordion[data-variant="form"],
   .buzz-accordion[data-variant="navigation"] {
     margin: 0;
   }
