@@ -610,10 +610,10 @@ export function ManagedPluginReview({
                   : `Recommended by ${source}`}
               </span>
             </span>
-            {candidate?.manifest.homepage && (
+            {candidate?.manifest.discovery?.homepage && (
               <span className="inline-flex items-center gap-x-2">
                 <span aria-hidden="true">·</span>
-                <ExternalLink href={candidate.manifest.homepage}>
+                <ExternalLink href={candidate.manifest.discovery.homepage}>
                   Homepage
                 </ExternalLink>
               </span>

@@ -1307,8 +1307,11 @@ export function PluginImport({
             reviewing ? (
               batchTargets.length > 1 ? (
                 "Only install code you trust."
-              ) : !updating && singleReviewTarget?.manifest.homepage ? (
-                <ExternalLink href={singleReviewTarget.manifest.homepage}>
+              ) : !updating &&
+                singleReviewTarget?.manifest.discovery?.homepage ? (
+                <ExternalLink
+                  href={singleReviewTarget.manifest.discovery.homepage}
+                >
                   Homepage
                 </ExternalLink>
               ) : undefined

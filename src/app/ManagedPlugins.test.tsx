@@ -231,7 +231,7 @@ it("reviews a URL recommendation from its pinned artifact without Git", async ()
           manifest: {
             ...manifest,
             description: "Links ticket numbers in messages.",
-            homepage: "https://example.com/managed",
+            discovery: { homepage: "https://example.com/managed" },
           },
         },
       ],

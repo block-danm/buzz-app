@@ -711,7 +711,6 @@ pub(crate) mod tests {
                 api_version: 1,
                 min_buzz_version: None,
                 description: None,
-                homepage: None,
                 discovery: None,
                 updates: None,
                 host: None,

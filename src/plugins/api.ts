@@ -11,8 +11,6 @@ export type PluginManifest = Readonly<{
    * Buzz refuses to install the plugin or update to it. */
   minBuzzVersion?: string;
   description?: string;
-  /** An https:// page about the plugin, such as its source or README. */
-  homepage?: string;
   /** Support Git update notices. The user's saved choice overrides this default. */
   updates?: Readonly<{ defaultEnabled: boolean }>;
   /** Author-supplied browsing metadata. It never grants host capabilities. */
@@ -22,6 +20,8 @@ export type PluginManifest = Readonly<{
     /** Readable tags: 1–80 UTF-8 bytes each, no control characters, at most 16.
      * Duplicate comparison collapses whitespace and uses Unicode lowercase. */
     tags?: readonly string[];
+    /** An https:// page about the plugin, such as its source or README. */
+    homepage?: string;
   }>;
   host?: Readonly<{
     /** Observe and influence native hook events for these agent type keys. */

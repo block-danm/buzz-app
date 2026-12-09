@@ -46,8 +46,6 @@ pub struct Manifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub homepage: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub updates: Option<UpdatePolicy>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub discovery: Option<Discovery>,
@@ -68,6 +66,9 @@ pub struct Discovery {
     pub category: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// An https:// page about the plugin, such as its source or README.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub homepage: Option<String>,
 }
 /// The sections of an agent's base instructions that a plugin can replace:
 /// those marked `plugin` in `src/features/agent-harness/sections/index.ts`,
@@ -394,13 +395,6 @@ impl Manifest {
         {
             return Err("Description must contain 1–280 bytes of text".into());
         }
-        if self.homepage.as_ref().is_some_and(|homepage| {
-            !homepage.starts_with("https://")
-                || homepage.len() > 2048
-                || homepage.chars().any(char::is_whitespace)
-        }) {
-            return Err("Homepage must be an https:// URL of at most 2048 bytes".into());
-        }
         if self.api_version != 1 {
             return Err("Only page plugin API version 1 is supported".into());
         }
@@ -412,6 +406,13 @@ impl Manifest {
             return Err("minBuzzVersion must be a release version such as 1.2.0".into());
         }
         if let Some(discovery) = &self.discovery {
+            if discovery.homepage.as_ref().is_some_and(|homepage| {
+                !homepage.starts_with("https://")
+                    || homepage.len() > 2048
+                    || homepage.chars().any(char::is_whitespace)
+            }) {
+                return Err("Homepage must be an https:// URL of at most 2048 bytes".into());
+            }
             if let Some(category) = &discovery.category {
                 valid_id(category)?;
             }
@@ -956,13 +957,12 @@ fn is_reserved(id: &str) -> bool {
         || is_org_bundled(id)
 }
 
-fn manifest_for_registry<S: serde::Serializer>(
+fn manifest_without_min_buzz_version<S: serde::Serializer>(
     manifest: &Manifest,
     serializer: S,
 ) -> std::result::Result<S::Ok, S::Error> {
     Manifest {
         min_buzz_version: None,
-        homepage: None,
         ..manifest.clone()
     }
     .serialize(serializer)
@@ -970,10 +970,9 @@ fn manifest_for_registry<S: serde::Serializer>(
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Installed {
-    /// Saved without `minBuzzVersion` and `homepage`: a Buzz from before a field
-    /// rejects the whole registry over an unknown key, and both are read from the
-    /// artifact.
-    #[serde(serialize_with = "manifest_for_registry")]
+    /// Saved without `minBuzzVersion`: a Buzz from before the field rejects the
+    /// whole registry over an unknown key, and the gate reads it from the artifact.
+    #[serde(serialize_with = "manifest_without_min_buzz_version")]
     manifest: Manifest,
     current: String,
     #[serde(default)]
@@ -3068,10 +3067,10 @@ mod tests {
             "name": "Example",
             "apiVersion": 1,
             "description": "Reconcile invoices without leaving Buzz.",
-            "homepage": "https://example.com/invoices",
             "discovery": {
                 "category": "finance",
                 "tags": ["accounting", "invoices"],
+                "homepage": "https://example.com/invoices",
                 "futureDisplayHint": true
             }
         });
@@ -3094,7 +3093,7 @@ mod tests {
             .contains("futureDisplayHint"));
 
         assert_eq!(
-            parsed.homepage.as_deref(),
+            parsed.discovery.as_ref().unwrap().homepage.as_deref(),
             Some("https://example.com/invoices")
         );
         for homepage in [
@@ -3104,7 +3103,7 @@ mod tests {
             format!("https://example.com/{}", "x".repeat(2048)),
         ] {
             let mut invalid = parsed.clone();
-            invalid.homepage = Some(homepage);
+            invalid.discovery.as_mut().unwrap().homepage = Some(homepage);
             assert!(invalid.validate().is_err());
         }
         for description in ["".into(), "   ".into(), "x".repeat(281)] {
@@ -3923,7 +3922,7 @@ mod tests {
             fs::write(
                 source.join("manifest.json"),
                 format!(
-                    r#"{{"id":"example.page","name":"Example","apiVersion":1,"minBuzzVersion":"{min}","homepage":"https://example.com"}}"#
+                    r#"{{"id":"example.page","name":"Example","apiVersion":1,"minBuzzVersion":"{min}"}}"#
                 ),
             )
             .unwrap();
