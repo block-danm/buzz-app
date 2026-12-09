@@ -7,6 +7,7 @@ import { Dialog } from "../shared/design-system/ui/Dialog";
 import { InlineHeader } from "../shared/design-system/ui/Header";
 import { PreferenceRow } from "../shared/design-system/ui/PreferenceRow";
 import { SettingsGroup } from "../shared/design-system/ui/SettingsGroup";
+import { Tooltip } from "../shared/design-system/ui/Tooltip";
 import { gitScope } from "../plugins/git-scope";
 import { installOnly, offeredManaged } from "../plugins/managed";
 import type { PluginManager } from "../plugins/manager";
@@ -589,22 +590,27 @@ export function ManagedPluginReview({
         ready && !updating ? (
           <span className="inline-flex flex-wrap items-center gap-x-2">
             {/* Each group wraps whole, so the icon and the separators stay with their text. */}
-            <span className="inline-flex items-center gap-x-2">
+            <span className="inline-flex max-w-full items-start gap-x-2">
               {entry && !("folder" in entry) && (
-                <span
-                  className="inline-flex text-success"
-                  role="img"
-                  aria-label="Verified"
-                  title={
-                    "url" in entry
-                      ? `Verified: the download matches its pinned SHA-256, ${entry.sha256}`
-                      : `Verified: Buzz read the pinned commit, ${entry.commit}`
-                  }
+                <Tooltip
+                  content={`Buzz checked that this is the exact version ${
+                    requestedBy
+                      ? `${requestedBy.name} requested`
+                      : `${source} recommended`
+                  }.`}
                 >
-                  <ShieldCheckIcon size={16} aria-hidden="true" />
-                </span>
+                  <span
+                    className="inline-flex h-5 shrink-0 items-center text-success"
+                    role="img"
+                    aria-label="Verified"
+                    // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users focus the badge to read its tooltip.
+                    tabIndex={0}
+                  >
+                    <ShieldCheckIcon size={16} aria-hidden="true" />
+                  </span>
+                </Tooltip>
               )}
-              <span className="whitespace-nowrap">
+              <span className="min-w-0 break-words">
                 {requestedBy
                   ? `Requested by ${requestedBy.name}`
                   : `Recommended by ${source}`}
@@ -621,7 +627,7 @@ export function ManagedPluginReview({
             {entry && "url" in entry && (
               <span className="inline-flex items-center gap-x-2">
                 <span aria-hidden="true">·</span>
-                <ExternalLink href={entry.url}>Raw contents</ExternalLink>
+                <ExternalLink href={entry.url}>Source</ExternalLink>
               </span>
             )}
             {entry &&

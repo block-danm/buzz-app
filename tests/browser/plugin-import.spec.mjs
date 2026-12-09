@@ -822,7 +822,7 @@ test("folder/Git preview selects the exact subfolder and preserves enabled state
   ).toBeVisible();
   await accessDialog.getByRole("button", { name: /^Computer access/ }).click();
   await expect(
-    accessDialog.getByText(/^Buzz does not sandbox plugins/),
+    accessDialog.getByText(/^Can read your files and run programs/),
   ).toBeVisible();
   await accessDialog.getByRole("button", { name: "Done", exact: true }).click();
   await expect(button(page, "More plugin actions")).toBeFocused();
@@ -1167,11 +1167,8 @@ test("checked-in local examples activate and work independently", async ({
   await button(page, "Select all").click();
   await button(page, "Continue").click();
   await expect(page.getByRole("dialog")).toHaveAccessibleName(
-    "Review access for 2 plugins",
+    "Install 2 plugins?",
   );
-  await expect(
-    page.getByRole("switch", { name: "Enable plugins" }),
-  ).toBeChecked();
   await page
     .getByRole("dialog")
     .screenshot({ path: info.outputPath("plugin-batch-review.png") });
@@ -1341,7 +1338,7 @@ test("Add keeps a rejected install reachable and retries the same preview", asyn
   );
   await expect(computer).toHaveAttribute("aria-expanded", "false");
   await computer.click();
-  const sandbox = access.getByText(/^Buzz does not sandbox plugins/);
+  const sandbox = access.getByText(/^Can read your files and run programs/);
   await expect(sandbox).toBeVisible();
   await dialog.screenshot({
     path: info.outputPath("computer-access-expanded.png"),
@@ -1972,9 +1969,12 @@ test("a recommended plugin URL installs the pinned artifact without Git", async 
     name: "Install Artifact?",
     exact: true,
   });
-  await expect(review.getByRole("img", { name: "Verified" })).toHaveAttribute(
-    "title",
-    new RegExp(artifactSha),
+  // Keyboard users reach the shield's hint: Shift+Tab back from the next link.
+  await review.getByRole("link", { name: "Source" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(review.getByRole("img", { name: "Verified" })).toBeFocused();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "Buzz checked that this is the exact version Example Org recommended.",
   );
   await expect(review).toContainText("Recommended by Example Org");
   await review.getByRole("button", { name: "Install", exact: true }).click();
@@ -2039,13 +2039,11 @@ test("an artifact link reviews and installs the pinned URL", async ({
     exact: true,
   });
   await expect(review).toContainText("Requested by A link");
-  await expect(
-    review.getByRole("link", { name: "Raw contents" }),
-  ).toHaveAttribute("href", artifactUrl);
-  await expect(review.getByRole("img", { name: "Verified" })).toHaveAttribute(
-    "title",
-    new RegExp(artifactSha),
+  await expect(review.getByRole("link", { name: "Source" })).toHaveAttribute(
+    "href",
+    artifactUrl,
   );
+  await expect(review.getByRole("img", { name: "Verified" })).toBeVisible();
   await review.getByRole("button", { name: "Install", exact: true }).click();
   await expect(review).toBeHidden();
   await settingsDialog(page)

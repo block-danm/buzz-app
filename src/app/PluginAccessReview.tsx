@@ -658,18 +658,13 @@ export function PluginAccessReview({
                     className="shrink-0 text-warning"
                     aria-hidden="true"
                   />
-                  <span>
-                    <span className="block font-medium">Computer access</span>
-                    <span className="block text-muted">
-                      Every plugin has this.
-                    </span>
-                  </span>
+                  <span className="font-medium">Computer access</span>
                 </span>
               ),
               content: (
                 <p className="m-0 pl-8">
-                  Buzz does not sandbox plugins, so any plugin can read your
-                  files and run programs.
+                  Can read your files and run programs. Buzz does not sandbox
+                  plugins, so every plugin has this.
                 </p>
               ),
             },
